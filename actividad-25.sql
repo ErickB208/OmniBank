@@ -1,30 +1,28 @@
-
--- 11. Verificar nuevamente los movimientos
-SELECT
-    transaction_id,
-    account_id,
-    tx_timestamp,
-    tx_type,
-    amount
-FROM core.transactions
-WHERE account_id = (
-    SELECT account_id
-    FROM core.accounts
-    WHERE account_number = 'ACCT-1001'
-)
-AND tx_timestamp >= TIMESTAMP '2026-09-01'
+SELECT transaction_id,amount,tx_type,tx_timestamp FROM core.transactions
+WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND tx_timestamp>=TIMESTAMPTZ '2026-09-01 00:00+00'
 ORDER BY tx_timestamp DESC;
-
--- 12. Verificar nuevamente las cuentas activas de John
-SELECT
-    account_id,
-    account_number,
-    balance
-FROM core.accounts
-WHERE customer_id = (
-    SELECT customer_id
-    FROM core.customers
-    WHERE first_name = 'John'
-)
-AND is_active = true;
-g
+SELECT account_number FROM core.accounts
+WHERE customer_id='11111111-1111-1111-1111-111111111111' AND is_active;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT transaction_id,amount,tx_type,tx_timestamp FROM core.transactions
+WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND tx_timestamp>=TIMESTAMPTZ '2026-09-01 00:00+00'
+ORDER BY tx_timestamp DESC;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT account_number FROM core.accounts
+WHERE customer_id='11111111-1111-1111-1111-111111111111' AND is_active;
+CREATE INDEX IF NOT EXISTS idx_tx_account_time
+ON core.transactions(account_id,tx_timestamp DESC) INCLUDE (amount,tx_type);
+CREATE INDEX IF NOT EXISTS idx_accounts_active_customer
+ON core.accounts(customer_id) WHERE is_active;
+ANALYZE core.transactions;
+ANALYZE core.accounts;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT transaction_id,amount,tx_type,tx_timestamp FROM core.transactions
+WHERE account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND tx_timestamp>=TIMESTAMPTZ '2026-09-01 00:00+00'
+ORDER BY tx_timestamp DESC;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT account_number FROM core.accounts
+WHERE customer_id='11111111-1111-1111-1111-111111111111' AND is_active;
